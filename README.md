@@ -168,7 +168,7 @@ O comando `npm run migrate` cria automaticamente um usuário administrador com a
 | username | `admin` |
 | password | `admin123` |
 
-Use essas credenciais para fazer login como administrador e criar contas de usuários.
+Use essas credenciais para fazer login como administrador e criar contas de usuários. Ao criar uma conta, a API gera automaticamente um **número de conta de 6 dígitos** (ex.: `123456`) e o retorna na resposta — o usuário usa esse número para fazer login e realizar transferências.
 
 ---
 
@@ -177,19 +177,26 @@ Use essas credenciais para fazer login como administrador e criar contas de usu�
 | Método | Rota | Autenticação | Quem pode usar |
 |--------|------|-------------|----------------|
 | POST | `/admin/login` | Nenhuma | — |
-| POST | `/auth/login` | Nenhuma | — |
+| POST | `/auth/login` (accountNumber + password) | Nenhuma | — |
 | POST | `/accounts` | JWT (admin) | Apenas administrador |
-| POST | `/transfers` | JWT (user) | Apenas usuário comum |
-| GET | `/accounts/:id/balance` | JWT | Usuário (própria conta) |
-| GET | `/accounts/:id/transfers` | JWT | Usuário (própria conta) |
+| POST | `/transfers` (accountNumber de origem/destino) | JWT (user) | Apenas usuário comum |
+| GET | `/accounts/:accountNumber/balance` | JWT | Admin (qualquer conta) ou dono da conta |
+| GET | `/accounts/:accountNumber/transfers` | JWT | Admin (qualquer conta) ou dono da conta |
 | GET | `/api-docs` | Nenhuma | Swagger UI |
+
+### Perfis e permissões
+
+| Perfil | O que pode fazer |
+|--------|-----------------|
+| **Administrador** | Criar contas, consultar saldo e histórico de qualquer conta |
+| **Usuário comum** | Fazer login com accountNumber, transferir da própria conta, consultar próprio saldo e histórico |
 
 ### Fluxo básico de uso
 
 1. **Admin faz login** → `POST /admin/login` com `{ "username": "admin", "password": "admin123" }`
-2. **Admin cria uma conta** → `POST /accounts` com o token JWT do admin no header
-3. **Usuário faz login** → `POST /auth/login` com o `accountId` e `password` da conta criada
-4. **Usuário realiza transferência** → `POST /transfers` com o token JWT do usuário
+2. **Admin cria uma conta** → `POST /accounts` com o token JWT do admin — a resposta inclui o `accountNumber` gerado (ex.: `"123456"`)
+3. **Usuário faz login** → `POST /auth/login` com `{ "accountNumber": "123456", "password": "senha" }`
+4. **Usuário realiza transferência** → `POST /transfers` com `{ "fromAccountNumber": "123456", "toAccountNumber": "654321", "amount": 100 }`
 
 ---
 

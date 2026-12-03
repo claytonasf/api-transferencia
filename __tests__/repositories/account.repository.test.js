@@ -11,6 +11,7 @@ beforeAll(() => {
   db.exec(`
     CREATE TABLE accounts (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
+      account_number TEXT NOT NULL UNIQUE,
       owner TEXT NOT NULL,
       password_hash TEXT NOT NULL,
       balance REAL NOT NULL DEFAULT 0

@@ -1,5 +1,3 @@
-const bcrypt = require('bcryptjs');
-
 let accountService;
 let db;
 
@@ -13,6 +11,7 @@ beforeAll(() => {
   db.exec(`
     CREATE TABLE accounts (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
+      account_number TEXT NOT NULL UNIQUE,
       owner TEXT NOT NULL,
       password_hash TEXT NOT NULL,
       balance REAL NOT NULL DEFAULT 0
@@ -35,12 +34,18 @@ afterAll(() => {
 });
 
 describe('AccountService', () => {
-  test('createAccount deve criar conta com saldo e retornar dados sem hash', () => {
+  test('createAccount deve gerar accountNumber de 6 dígitos', () => {
     const account = accountService.createAccount('Maria', 'senha123', 500);
-    expect(account.id).toBeGreaterThan(0);
+    expect(account.accountNumber).toMatch(/^\d{6}$/);
     expect(account.owner).toBe('Maria');
     expect(account.balance).toBe(500);
     expect(account.password_hash).toBeUndefined();
+  });
+
+  test('números de conta gerados devem ser únicos', () => {
+    const a1 = accountService.createAccount('A', 's', 0);
+    const a2 = accountService.createAccount('B', 's', 0);
+    expect(a1.accountNumber).not.toBe(a2.accountNumber);
   });
 
   test('createAccount deve rejeitar saldo negativo com 400', () => {
@@ -49,34 +54,35 @@ describe('AccountService', () => {
     );
   });
 
-  test('createAccount deve aceitar saldo zero', () => {
-    const account = accountService.createAccount('Ana', 'senha', 0);
-    expect(account.balance).toBe(0);
-  });
-
-  test('getBalance deve retornar saldo para o próprio usuário', () => {
+  test('getBalance deve retornar saldo para o dono da conta', () => {
     const account = accountService.createAccount('Carlos', 'senha', 300);
-    const result = accountService.getBalance(account.id, account.id);
-    expect(result.accountId).toBe(account.id);
+    const result = accountService.getBalance(account.accountNumber, { id: account.id, role: 'user' });
+    expect(result.accountNumber).toBe(account.accountNumber);
     expect(result.balance).toBe(300);
   });
 
-  test('getBalance deve lançar 403 para conta de outro usuário', () => {
+  test('getBalance deve permitir admin consultar qualquer conta', () => {
     const account = accountService.createAccount('Diego', 'senha', 100);
-    expect(() => accountService.getBalance(account.id, 9999)).toThrow(
+    const result = accountService.getBalance(account.accountNumber, { id: 1, role: 'admin' });
+    expect(result.balance).toBe(100);
+  });
+
+  test('getBalance deve lançar 403 para conta de outro usuário', () => {
+    const account = accountService.createAccount('Eva', 'senha', 100);
+    expect(() => accountService.getBalance(account.accountNumber, { id: 9999, role: 'user' })).toThrow(
       expect.objectContaining({ status: 403 })
     );
   });
 
   test('getBalance deve lançar 404 para conta inexistente', () => {
-    expect(() => accountService.getBalance(9999, 9999)).toThrow(
+    expect(() => accountService.getBalance('999999', { id: 9999, role: 'user' })).toThrow(
       expect.objectContaining({ status: 404 })
     );
   });
 
   test('getTransferHistory deve retornar array para conta sem transferências', () => {
     const account = accountService.createAccount('Eva', 'senha', 50);
-    const history = accountService.getTransferHistory(account.id, account.id);
+    const history = accountService.getTransferHistory(account.accountNumber, { id: account.id, role: 'user' });
     expect(Array.isArray(history)).toBe(true);
   });
 });

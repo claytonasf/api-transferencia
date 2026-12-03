@@ -4,7 +4,7 @@ const jwt = require('jsonwebtoken');
 
 let app;
 let db;
-let adminToken, userToken, accountId;
+let adminToken, userToken, accountNumber;
 
 beforeAll(() => {
   process.env.DB_PATH = ':memory:';
@@ -21,6 +21,7 @@ beforeAll(() => {
     );
     CREATE TABLE accounts (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
+      account_number TEXT NOT NULL UNIQUE,
       owner TEXT NOT NULL,
       password_hash TEXT NOT NULL,
       balance REAL NOT NULL DEFAULT 0
@@ -34,11 +35,7 @@ beforeAll(() => {
     );
   `);
 
-  const adminHash = bcrypt.hashSync('admin123', 10);
-  const adminRow = db.prepare('INSERT INTO admins (username, password_hash) VALUES (?, ?)').run('admin', adminHash);
-
-  adminToken = jwt.sign({ id: adminRow.lastInsertRowid, role: 'admin' }, 'test-secret', { expiresIn: '1h' });
-
+  adminToken = jwt.sign({ id: 1, role: 'admin' }, 'test-secret', { expiresIn: '1h' });
   app = require('../../src/app');
 });
 
@@ -48,15 +45,31 @@ afterAll(() => {
 });
 
 describe('POST /accounts', () => {
-  test('admin deve criar conta com sucesso', async () => {
+  test('admin deve criar conta e receber accountNumber gerado', async () => {
     const res = await request(app)
       .post('/accounts')
       .set('Authorization', `Bearer ${adminToken}`)
       .send({ owner: 'Maria', password: 'senha123', initialBalance: 1000 });
     expect(res.status).toBe(201);
     expect(res.body.owner).toBe('Maria');
-    accountId = res.body.id;
-    userToken = jwt.sign({ id: accountId, role: 'user' }, 'test-secret', { expiresIn: '1h' });
+    expect(res.body.accountNumber).toBeDefined();
+    expect(res.body.accountNumber).toMatch(/^\d{6}$/);
+    accountNumber = res.body.accountNumber;
+    const { getDb } = require('../../src/database/database');
+    const acc = getDb().prepare('SELECT * FROM accounts WHERE account_number = ?').get(accountNumber);
+    userToken = jwt.sign({ id: acc.id, role: 'user' }, 'test-secret', { expiresIn: '1h' });
+  });
+
+  test('números de conta gerados devem ser únicos', async () => {
+    const res1 = await request(app)
+      .post('/accounts')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ owner: 'A', password: 's1', initialBalance: 100 });
+    const res2 = await request(app)
+      .post('/accounts')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ owner: 'B', password: 's2', initialBalance: 100 });
+    expect(res1.body.accountNumber).not.toBe(res2.body.accountNumber);
   });
 
   test('deve retornar 401 sem token', async () => {
@@ -81,41 +94,55 @@ describe('POST /accounts', () => {
   });
 });
 
-describe('GET /accounts/:id/balance', () => {
-  test('deve retornar saldo da própria conta', async () => {
+describe('GET /accounts/:accountNumber/balance', () => {
+  test('usuário deve consultar saldo da própria conta', async () => {
     const res = await request(app)
-      .get(`/accounts/${accountId}/balance`)
+      .get(`/accounts/${accountNumber}/balance`)
       .set('Authorization', `Bearer ${userToken}`);
     expect(res.status).toBe(200);
     expect(res.body.balance).toBeDefined();
+    expect(res.body.accountNumber).toBe(accountNumber);
   });
 
-  test('deve retornar 403 para conta alheia', async () => {
+  test('admin deve consultar saldo de qualquer conta', async () => {
+    const res = await request(app)
+      .get(`/accounts/${accountNumber}/balance`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(res.status).toBe(200);
+  });
+
+  test('deve retornar 403 para conta alheia (usuário)', async () => {
     const otherToken = jwt.sign({ id: 9999, role: 'user' }, 'test-secret', { expiresIn: '1h' });
     const res = await request(app)
-      .get(`/accounts/${accountId}/balance`)
+      .get(`/accounts/${accountNumber}/balance`)
       .set('Authorization', `Bearer ${otherToken}`);
     expect(res.status).toBe(403);
   });
 
   test('deve retornar 404 para conta inexistente', async () => {
-    const token = jwt.sign({ id: 9999, role: 'user' }, 'test-secret', { expiresIn: '1h' });
-    const res = await request(app).get('/accounts/9999/balance').set('Authorization', `Bearer ${token}`);
+    const res = await request(app).get('/accounts/999999/balance').set('Authorization', `Bearer ${adminToken}`);
     expect(res.status).toBe(404);
   });
 });
 
-describe('GET /accounts/:id/transfers', () => {
+describe('GET /accounts/:accountNumber/transfers', () => {
   test('deve retornar histórico da própria conta', async () => {
     const res = await request(app)
-      .get(`/accounts/${accountId}/transfers`)
+      .get(`/accounts/${accountNumber}/transfers`)
       .set('Authorization', `Bearer ${userToken}`);
     expect(res.status).toBe(200);
     expect(Array.isArray(res.body)).toBe(true);
   });
 
+  test('admin deve ver histórico de qualquer conta', async () => {
+    const res = await request(app)
+      .get(`/accounts/${accountNumber}/transfers`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(res.status).toBe(200);
+  });
+
   test('deve retornar 401 sem token', async () => {
-    const res = await request(app).get(`/accounts/${accountId}/transfers`);
+    const res = await request(app).get(`/accounts/${accountNumber}/transfers`);
     expect(res.status).toBe(401);
   });
 });

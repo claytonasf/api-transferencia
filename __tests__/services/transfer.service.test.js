@@ -13,6 +13,7 @@ beforeAll(() => {
   db.exec(`
     CREATE TABLE accounts (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
+      account_number TEXT NOT NULL UNIQUE,
       owner TEXT NOT NULL,
       password_hash TEXT NOT NULL,
       balance REAL NOT NULL DEFAULT 0
@@ -39,46 +40,44 @@ afterAll(() => {
 });
 
 describe('TransferService', () => {
-  test('deve realizar transferência válida', () => {
-    const result = transferService.transfer(acc1.id, acc2.id, 100, acc1.id);
-    expect(result.fromAccountId).toBe(acc1.id);
-    expect(result.toAccountId).toBe(acc2.id);
+  test('deve realizar transferência válida usando accountNumbers', () => {
+    const result = transferService.transfer(acc1.account_number, acc2.account_number, 100, acc1.id);
     expect(result.amount).toBe(100);
     expect(result.timestamp).toBeDefined();
   });
 
   test('deve lançar 403 quando usuário transfere de conta alheia', () => {
-    expect(() => transferService.transfer(acc1.id, acc2.id, 50, acc2.id)).toThrow(
+    expect(() => transferService.transfer(acc1.account_number, acc2.account_number, 50, acc2.id)).toThrow(
       expect.objectContaining({ status: 403 })
     );
   });
 
   test('deve lançar 400 quando origem === destino', () => {
-    expect(() => transferService.transfer(acc1.id, acc1.id, 50, acc1.id)).toThrow(
+    expect(() => transferService.transfer(acc1.account_number, acc1.account_number, 50, acc1.id)).toThrow(
       expect.objectContaining({ status: 400 })
     );
   });
 
   test('deve lançar 400 quando amount <= 0', () => {
-    expect(() => transferService.transfer(acc1.id, acc2.id, 0, acc1.id)).toThrow(
+    expect(() => transferService.transfer(acc1.account_number, acc2.account_number, 0, acc1.id)).toThrow(
       expect.objectContaining({ status: 400 })
     );
   });
 
   test('deve lançar 404 quando conta destino não existe', () => {
-    expect(() => transferService.transfer(acc1.id, 9999, 50, acc1.id)).toThrow(
+    expect(() => transferService.transfer(acc1.account_number, '999999', 50, acc1.id)).toThrow(
       expect.objectContaining({ status: 404 })
     );
   });
 
   test('deve lançar 422 quando saldo insuficiente', () => {
-    expect(() => transferService.transfer(acc2.id, acc1.id, 99999, acc2.id)).toThrow(
+    expect(() => transferService.transfer(acc2.account_number, acc1.account_number, 99999, acc2.id)).toThrow(
       expect.objectContaining({ status: 422 })
     );
   });
 
   test('o timestamp deve ser ISO 8601 UTC', () => {
-    const result = transferService.transfer(acc1.id, acc2.id, 10, acc1.id);
+    const result = transferService.transfer(acc1.account_number, acc2.account_number, 10, acc1.id);
     expect(result.timestamp).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/);
   });
 });

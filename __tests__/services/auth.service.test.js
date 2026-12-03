@@ -19,6 +19,7 @@ beforeAll(() => {
     );
     CREATE TABLE accounts (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
+      account_number TEXT NOT NULL UNIQUE,
       owner TEXT NOT NULL,
       password_hash TEXT NOT NULL,
       balance REAL NOT NULL DEFAULT 0
@@ -29,7 +30,7 @@ beforeAll(() => {
   db.prepare('INSERT INTO admins (username, password_hash) VALUES (?, ?)').run('admin', adminHash);
 
   const userHash = bcrypt.hashSync('user123', 10);
-  db.prepare('INSERT INTO accounts (owner, password_hash, balance) VALUES (?, ?, ?)').run('João', userHash, 500);
+  db.prepare('INSERT INTO accounts (account_number, owner, password_hash, balance) VALUES (?, ?, ?, ?)').run('111111', 'João', userHash, 500);
 
   authService = require('../../src/services/auth.service');
 });
@@ -59,8 +60,8 @@ describe('AuthService', () => {
     );
   });
 
-  test('loginUser deve retornar token JWT para credenciais válidas', () => {
-    const result = authService.loginUser(1, 'user123');
+  test('loginUser deve retornar token JWT com accountNumber válido', () => {
+    const result = authService.loginUser('111111', 'user123');
     expect(result.token).toBeDefined();
     const decoded = jwt.verify(result.token, 'test-secret');
     expect(decoded.role).toBe('user');
@@ -68,13 +69,13 @@ describe('AuthService', () => {
   });
 
   test('loginUser deve lançar 401 para senha errada', () => {
-    expect(() => authService.loginUser(1, 'errada')).toThrow(
+    expect(() => authService.loginUser('111111', 'errada')).toThrow(
       expect.objectContaining({ status: 401 })
     );
   });
 
-  test('loginUser deve lançar 401 para conta inexistente', () => {
-    expect(() => authService.loginUser(9999, 'qualquer')).toThrow(
+  test('loginUser deve lançar 401 para accountNumber inexistente', () => {
+    expect(() => authService.loginUser('999999', 'qualquer')).toThrow(
       expect.objectContaining({ status: 401 })
     );
   });

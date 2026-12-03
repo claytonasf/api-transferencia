@@ -24,6 +24,7 @@ describe('Migrations', () => {
       );
       CREATE TABLE IF NOT EXISTS accounts (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
+        account_number TEXT NOT NULL UNIQUE,
         owner TEXT NOT NULL,
         password_hash TEXT NOT NULL,
         balance REAL NOT NULL DEFAULT 0
@@ -76,6 +77,11 @@ describe('Migrations', () => {
     const col = db.prepare("PRAGMA table_info(accounts)").all().find((c) => c.name === 'balance');
     expect(col).toBeDefined();
     expect(col.dflt_value).toBe('0');
+  });
+
+  test('a tabela accounts deve ter coluna account_number única', () => {
+    const cols = db.prepare('PRAGMA table_info(accounts)').all().map((c) => c.name);
+    expect(cols).toContain('account_number');
   });
 
   test('a tabela transfers deve ter colunas from e to account', () => {

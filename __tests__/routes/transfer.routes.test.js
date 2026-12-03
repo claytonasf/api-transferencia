@@ -5,7 +5,7 @@ const jwt = require('jsonwebtoken');
 let app;
 let db;
 let userToken1, userToken2, adminToken;
-let acc1Id, acc2Id;
+let acc1Number, acc2Number, acc1Id, acc2Id;
 
 beforeAll(() => {
   process.env.DB_PATH = ':memory:';
@@ -22,6 +22,7 @@ beforeAll(() => {
     );
     CREATE TABLE accounts (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
+      account_number TEXT NOT NULL UNIQUE,
       owner TEXT NOT NULL,
       password_hash TEXT NOT NULL,
       balance REAL NOT NULL DEFAULT 0
@@ -36,10 +37,12 @@ beforeAll(() => {
   `);
 
   const hash = bcrypt.hashSync('senha', 10);
-  const r1 = db.prepare('INSERT INTO accounts (owner, password_hash, balance) VALUES (?, ?, ?)').run('Alice', hash, 1000);
-  const r2 = db.prepare('INSERT INTO accounts (owner, password_hash, balance) VALUES (?, ?, ?)').run('Bob', hash, 500);
+  const r1 = db.prepare('INSERT INTO accounts (account_number, owner, password_hash, balance) VALUES (?, ?, ?, ?)').run('111111', 'Alice', hash, 1000);
+  const r2 = db.prepare('INSERT INTO accounts (account_number, owner, password_hash, balance) VALUES (?, ?, ?, ?)').run('222222', 'Bob', hash, 500);
   acc1Id = r1.lastInsertRowid;
   acc2Id = r2.lastInsertRowid;
+  acc1Number = '111111';
+  acc2Number = '222222';
 
   userToken1 = jwt.sign({ id: acc1Id, role: 'user' }, 'test-secret', { expiresIn: '1h' });
   userToken2 = jwt.sign({ id: acc2Id, role: 'user' }, 'test-secret', { expiresIn: '1h' });
@@ -54,11 +57,11 @@ afterAll(() => {
 });
 
 describe('POST /transfers', () => {
-  test('deve realizar transferência válida', async () => {
+  test('deve realizar transferência válida usando accountNumber', async () => {
     const res = await request(app)
       .post('/transfers')
       .set('Authorization', `Bearer ${userToken1}`)
-      .send({ fromAccountId: acc1Id, toAccountId: acc2Id, amount: 100 });
+      .send({ fromAccountNumber: acc1Number, toAccountNumber: acc2Number, amount: 100 });
     expect(res.status).toBe(201);
     expect(res.body.amount).toBe(100);
     expect(res.body.timestamp).toBeDefined();
@@ -67,7 +70,7 @@ describe('POST /transfers', () => {
   test('deve retornar 401 sem token', async () => {
     const res = await request(app)
       .post('/transfers')
-      .send({ fromAccountId: acc1Id, toAccountId: acc2Id, amount: 50 });
+      .send({ fromAccountNumber: acc1Number, toAccountNumber: acc2Number, amount: 50 });
     expect(res.status).toBe(401);
   });
 
@@ -75,7 +78,7 @@ describe('POST /transfers', () => {
     const res = await request(app)
       .post('/transfers')
       .set('Authorization', `Bearer ${adminToken}`)
-      .send({ fromAccountId: acc1Id, toAccountId: acc2Id, amount: 50 });
+      .send({ fromAccountNumber: acc1Number, toAccountNumber: acc2Number, amount: 50 });
     expect(res.status).toBe(403);
   });
 
@@ -83,7 +86,7 @@ describe('POST /transfers', () => {
     const res = await request(app)
       .post('/transfers')
       .set('Authorization', `Bearer ${userToken1}`)
-      .send({ fromAccountId: acc1Id, toAccountId: acc1Id, amount: 50 });
+      .send({ fromAccountNumber: acc1Number, toAccountNumber: acc1Number, amount: 50 });
     expect(res.status).toBe(400);
   });
 
@@ -91,7 +94,7 @@ describe('POST /transfers', () => {
     const res = await request(app)
       .post('/transfers')
       .set('Authorization', `Bearer ${userToken2}`)
-      .send({ fromAccountId: acc2Id, toAccountId: acc1Id, amount: 99999 });
+      .send({ fromAccountNumber: acc2Number, toAccountNumber: acc1Number, amount: 99999 });
     expect(res.status).toBe(422);
   });
 
@@ -99,7 +102,7 @@ describe('POST /transfers', () => {
     const res = await request(app)
       .post('/transfers')
       .set('Authorization', `Bearer ${userToken1}`)
-      .send({ fromAccountId: acc1Id, toAccountId: 9999, amount: 10 });
+      .send({ fromAccountNumber: acc1Number, toAccountNumber: '999999', amount: 10 });
     expect(res.status).toBe(404);
   });
 
@@ -107,7 +110,7 @@ describe('POST /transfers', () => {
     const res = await request(app)
       .post('/transfers')
       .set('Authorization', `Bearer ${userToken2}`)
-      .send({ fromAccountId: acc1Id, toAccountId: acc2Id, amount: 10 });
+      .send({ fromAccountNumber: acc1Number, toAccountNumber: acc2Number, amount: 10 });
     expect(res.status).toBe(403);
   });
 });
