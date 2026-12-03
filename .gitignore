@@ -33,4 +33,3 @@ aidlc/diagnostics/
 # END AI-DLC:gitignore
 node_modules
 .env
-.env.*
