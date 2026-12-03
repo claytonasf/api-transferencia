@@ -1,0 +1,31 @@
+{
+  "stage": "requirements-analysis",
+  "intent": "261129-api-transferencia-bancar",
+  "generated_at": "2026-12-01",
+  "requirements": [
+    { "id": "FR1.1", "description": "Rota de login do administrador (POST /admin/login)", "priority": "Must Have", "source": "intent-statement Q3, Q9" },
+    { "id": "FR1.2", "description": "Administrador criado via seed/migration com credenciais fixas", "priority": "Must Have", "source": "intent-statement Q9" },
+    { "id": "FR2.1", "description": "Rota de login de usuário comum (POST /auth/login)", "priority": "Must Have", "source": "intent-statement Q3, Q10" },
+    { "id": "FR2.2", "description": "Token JWT carrega accountId e role no payload", "priority": "Must Have", "source": "requirements-analysis Q2" },
+    { "id": "FR3.1", "description": "Todas as rotas protegidas exigem JWT válido", "priority": "Must Have", "source": "intent-statement Q6" },
+    { "id": "FR3.2", "description": "Token JWT expira em 1 hora", "priority": "Must Have", "source": "feasibility A3" },
+    { "id": "FR4.1", "description": "Admin cria contas bancárias via POST /accounts", "priority": "Must Have", "source": "intent-statement Q3-A, Q4" },
+    { "id": "FR4.2", "description": "Apenas admin pode criar contas (403 para outros)", "priority": "Must Have", "source": "intent-statement Q6" },
+    { "id": "FR5.1", "description": "Usuário comum realiza transferências via POST /transfers", "priority": "Must Have", "source": "intent-statement Q3-C" },
+    { "id": "FR5.2", "description": "Usuário transfere apenas da própria conta", "priority": "Must Have", "source": "requirements-analysis Q3" },
+    { "id": "FR5.3", "description": "Verificar saldo suficiente antes da transferência", "priority": "Must Have", "source": "intent-statement Q8-A" },
+    { "id": "FR5.4", "description": "Bloquear transferência para a mesma conta", "priority": "Must Have", "source": "intent-statement Q8-B" },
+    { "id": "FR5.5", "description": "Registrar timestamp de cada transferência", "priority": "Must Have", "source": "intent-statement Q8-C" },
+    { "id": "FR5.6", "description": "Transação SQLite atômica com ROLLBACK em falha", "priority": "Must Have", "source": "scope-document R2 raid-log" },
+    { "id": "FR6.1", "description": "Consulta de saldo da própria conta (GET /accounts/:id/balance)", "priority": "Should Have", "source": "feasibility A3, requirements-analysis Q2" },
+    { "id": "FR7.1", "description": "Histórico de transferências da própria conta (GET /accounts/:id/transfers)", "priority": "Should Have", "source": "feasibility A3, requirements-analysis Q2" },
+    { "id": "FR8.1", "description": "Todas as rotas documentadas com swagger-jsdoc", "priority": "Should Have", "source": "intent-statement desc" },
+    { "id": "FR8.2", "description": "Swagger UI acessível em GET /api-docs", "priority": "Should Have", "source": "intent-statement desc" },
+    { "id": "FR8.3", "description": "Documentação inclui autenticação JWT (Bearer)", "priority": "Should Have", "source": "intent-statement Q6" },
+    { "id": "NFR1.1", "description": "Arquitetura em 4 camadas: controllers, services, repositories, middlewares", "priority": "Must Have", "source": "intent-statement Q6" },
+    { "id": "NFR2.1", "description": "Senhas armazenadas como hash bcrypt", "priority": "Must Have", "source": "requirements-analysis Q1" },
+    { "id": "NFR2.2", "description": "JWT_SECRET em variável de ambiente (.env)", "priority": "Must Have", "source": "feasibility raid-log D4" },
+    { "id": "NFR3.1", "description": "Testes com Jest + supertest", "priority": "Should Have", "source": "feasibility Q5, practices-discovery Q3" },
+    { "id": "NFR3.2", "description": "Cobertura mínima de 80% de linhas", "priority": "Should Have", "source": "scope mvp, practices-discovery Q3" }
+  ]
+}

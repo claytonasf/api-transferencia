@@ -1,0 +1,15 @@
+{
+  "stage": "user-stories",
+  "intent": "261129-api-transferencia-bancar",
+  "upstream_ids": ["FR1.1", "FR1.2", "FR2.1", "FR2.2", "FR3.1", "FR3.2", "FR4.1", "FR4.2", "FR5.1", "FR5.2", "FR5.3", "FR5.4", "FR5.5", "FR5.6", "FR6.1", "FR7.1", "FR8.1", "FR8.2", "FR8.3"],
+  "stories": [
+    { "id": "US1", "title": "Login do Administrador", "priority": "Must Have", "requirements": ["FR1.1", "FR1.2"] },
+    { "id": "US2", "title": "Criação de Conta Bancária", "priority": "Must Have", "requirements": ["FR4.1", "FR4.2"] },
+    { "id": "US3", "title": "Login do Usuário Comum", "priority": "Must Have", "requirements": ["FR2.1", "FR2.2"] },
+    { "id": "US4", "title": "Realizar Transferência", "priority": "Must Have", "requirements": ["FR5.1", "FR5.2", "FR5.3", "FR5.4", "FR5.5", "FR5.6"] },
+    { "id": "US5", "title": "Consultar Saldo", "priority": "Should Have", "requirements": ["FR6.1"] },
+    { "id": "US6", "title": "Consultar Histórico de Transferências", "priority": "Should Have", "requirements": ["FR7.1"] },
+    { "id": "US7", "title": "Proteger Rotas com JWT", "priority": "Must Have", "requirements": ["FR3.1", "FR3.2"] },
+    { "id": "US8", "title": "Documentar API com Swagger", "priority": "Should Have", "requirements": ["FR8.1", "FR8.2", "FR8.3"] }
+  ]
+}

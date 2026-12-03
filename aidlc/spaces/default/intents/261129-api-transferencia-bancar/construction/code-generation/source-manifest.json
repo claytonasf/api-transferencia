@@ -1,0 +1,41 @@
+{
+  "stage": "code-generation",
+  "created": [
+    "src/database/database.js",
+    "src/database/migrations.js",
+    "src/repositories/admin.repository.js",
+    "src/repositories/account.repository.js",
+    "src/repositories/transfer.repository.js",
+    "src/services/auth.service.js",
+    "src/services/account.service.js",
+    "src/services/transfer.service.js",
+    "src/middlewares/auth.middleware.js",
+    "src/middlewares/role.middleware.js",
+    "src/middlewares/error.middleware.js",
+    "src/controllers/auth.controller.js",
+    "src/controllers/account.controller.js",
+    "src/controllers/transfer.controller.js",
+    "src/app.js",
+    "jest.config.js",
+    ".env.example",
+    ".prettierrc",
+    "__tests__/database/migrations.test.js",
+    "__tests__/repositories/admin.repository.test.js",
+    "__tests__/repositories/account.repository.test.js",
+    "__tests__/repositories/transfer.repository.test.js",
+    "__tests__/services/auth.service.test.js",
+    "__tests__/services/account.service.test.js",
+    "__tests__/services/transfer.service.test.js",
+    "__tests__/middlewares/auth.middleware.test.js",
+    "__tests__/middlewares/role.middleware.test.js",
+    "__tests__/middlewares/error.middleware.test.js",
+    "__tests__/routes/auth.routes.test.js",
+    "__tests__/routes/account.routes.test.js",
+    "__tests__/routes/transfer.routes.test.js"
+  ],
+  "modified": [
+    "server.js",
+    "package.json"
+  ],
+  "deleted": []
+}
