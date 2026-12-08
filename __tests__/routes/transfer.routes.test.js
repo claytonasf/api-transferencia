@@ -65,6 +65,10 @@ describe('POST /transfers', () => {
     expect(res.status).toBe(201);
     expect(res.body.amount).toBe(100);
     expect(res.body.timestamp).toBeDefined();
+    expect(res.body.from).toMatchObject({ accountNumber: acc1Number, owner: 'Alice' });
+    expect(res.body.to).toMatchObject({ accountNumber: acc2Number, owner: 'Bob' });
+    expect(res.body.fromAccountId).toBeUndefined();
+    expect(res.body.toAccountId).toBeUndefined();
   });
 
   test('deve retornar 401 sem token', async () => {

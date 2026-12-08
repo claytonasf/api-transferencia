@@ -40,10 +40,24 @@ const transferRouter = Router();
  *               properties:
  *                 id:
  *                   type: integer
- *                 fromAccountId:
- *                   type: integer
- *                 toAccountId:
- *                   type: integer
+ *                 from:
+ *                   type: object
+ *                   properties:
+ *                     id:
+ *                       type: integer
+ *                     accountNumber:
+ *                       type: string
+ *                     owner:
+ *                       type: string
+ *                 to:
+ *                   type: object
+ *                   properties:
+ *                     id:
+ *                       type: integer
+ *                     accountNumber:
+ *                       type: string
+ *                     owner:
+ *                       type: string
  *                 amount:
  *                   type: number
  *                 timestamp:

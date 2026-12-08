@@ -38,8 +38,16 @@ function transfer(fromAccountNumber, toAccountNumber, amount, requestingUserId) 
 
   return {
     id: result.id,
-    fromAccountId: result.from_account_id,
-    toAccountId: result.to_account_id,
+    from: {
+      id: fromAccount.id,
+      accountNumber: fromAccount.account_number,
+      owner: fromAccount.owner,
+    },
+    to: {
+      id: toAccount.id,
+      accountNumber: toAccount.account_number,
+      owner: toAccount.owner,
+    },
     amount: result.amount,
     timestamp: result.created_at,
   };

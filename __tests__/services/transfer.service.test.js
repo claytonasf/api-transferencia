@@ -44,6 +44,10 @@ describe('TransferService', () => {
     const result = transferService.transfer(acc1.account_number, acc2.account_number, 100, acc1.id);
     expect(result.amount).toBe(100);
     expect(result.timestamp).toBeDefined();
+    expect(result.from).toMatchObject({ id: acc1.id, accountNumber: acc1.account_number, owner: 'Alice' });
+    expect(result.to).toMatchObject({ id: acc2.id, accountNumber: acc2.account_number, owner: 'Bob' });
+    expect(result.fromAccountId).toBeUndefined();
+    expect(result.toAccountId).toBeUndefined();
   });
 
   test('deve lançar 403 quando usuário transfere de conta alheia', () => {
