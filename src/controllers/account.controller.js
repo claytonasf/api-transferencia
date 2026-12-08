@@ -8,6 +8,47 @@ const accountRouter = Router();
 /**
  * @openapi
  * /accounts:
+ *   get:
+ *     summary: Listar todas as contas (somente admin)
+ *     tags: [Accounts]
+ *     security:
+ *       - BearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Lista de contas retornada
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 type: object
+ *                 properties:
+ *                   id:
+ *                     type: integer
+ *                   accountNumber:
+ *                     type: string
+ *                     example: "123456"
+ *                   owner:
+ *                     type: string
+ *                   balance:
+ *                     type: number
+ *       401:
+ *         description: Não autenticado
+ *       403:
+ *         description: Apenas administradores podem listar contas
+ */
+accountRouter.get('/', authMiddleware, requireRole('admin'), (req, res, next) => {
+  try {
+    const accounts = accountService.listAccounts();
+    res.status(200).json(accounts);
+  } catch (err) {
+    next(err);
+  }
+});
+
+/**
+ * @openapi
+ * /accounts:
  *   post:
  *     summary: Criar conta bancária (somente admin)
  *     tags: [Accounts]
@@ -109,7 +150,7 @@ accountRouter.get('/:accountNumber/balance', authMiddleware, (req, res, next) =>
  * @openapi
  * /accounts/{accountNumber}/transfers:
  *   get:
- *     summary: Histórico de transferências (admin ou dono da conta)
+ *     summary: Histórico de transferências separado por envio e recebimento (admin ou dono da conta)
  *     tags: [Accounts]
  *     security:
  *       - BearerAuth: []
@@ -123,6 +164,19 @@ accountRouter.get('/:accountNumber/balance', authMiddleware, (req, res, next) =>
  *     responses:
  *       200:
  *         description: Histórico retornado
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 sent:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/Transfer'
+ *                 received:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/Transfer'
  *       403:
  *         description: Acesso negado
  *       404:

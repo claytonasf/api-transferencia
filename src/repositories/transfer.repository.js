@@ -25,6 +25,20 @@ function findByAccountId(accountId) {
     .all(accountId, accountId);
 }
 
+function findSentByAccountId(accountId) {
+  const db = getDb();
+  return db
+    .prepare('SELECT * FROM transfers WHERE from_account_id = ? ORDER BY created_at DESC')
+    .all(accountId);
+}
+
+function findReceivedByAccountId(accountId) {
+  const db = getDb();
+  return db
+    .prepare('SELECT * FROM transfers WHERE to_account_id = ? ORDER BY created_at DESC')
+    .all(accountId);
+}
+
 function executeTransfer(fromId, toId, amount, timestamp) {
   const db = getDb();
 
@@ -43,4 +57,4 @@ function executeTransfer(fromId, toId, amount, timestamp) {
   return transferFn();
 }
 
-module.exports = { create, findById, findByAccountId, executeTransfer };
+module.exports = { create, findById, findByAccountId, findSentByAccountId, findReceivedByAccountId, executeTransfer };

@@ -35,4 +35,9 @@ function updateBalance(id, newBalance) {
   db.prepare('UPDATE accounts SET balance = ? WHERE id = ?').run(newBalance, id);
 }
 
-module.exports = { create, findById, findByNumber, updateBalance };
+function findAll() {
+  const db = getDb();
+  return db.prepare('SELECT id, account_number, owner, balance FROM accounts ORDER BY id ASC').all();
+}
+
+module.exports = { create, findById, findByNumber, updateBalance, findAll };

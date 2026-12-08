@@ -80,9 +80,48 @@ describe('AccountService', () => {
     );
   });
 
-  test('getTransferHistory deve retornar array para conta sem transferências', () => {
+  test('getTransferHistory deve retornar sent e received vazios para conta sem transferências', () => {
     const account = accountService.createAccount('Eva', 'senha', 50);
     const history = accountService.getTransferHistory(account.accountNumber, { id: account.id, role: 'user' });
-    expect(Array.isArray(history)).toBe(true);
+    expect(Array.isArray(history.sent)).toBe(true);
+    expect(Array.isArray(history.received)).toBe(true);
+    expect(history.sent).toHaveLength(0);
+    expect(history.received).toHaveLength(0);
+  });
+
+  test('getTransferHistory deve retornar from e to com id, accountNumber e owner', () => {
+    const accFrom = accountService.createAccount('Pagador', 'senha', 500);
+    const accTo = accountService.createAccount('Recebedor', 'senha', 0);
+
+    // Insere transferência diretamente no banco
+    db.prepare('INSERT INTO transfers (from_account_id, to_account_id, amount, created_at) VALUES (?, ?, ?, ?)').run(
+      accFrom.id, accTo.id, 200, new Date().toISOString()
+    );
+
+    const historySent = accountService.getTransferHistory(accFrom.accountNumber, { id: accFrom.id, role: 'user' });
+    expect(historySent.sent).toHaveLength(1);
+    const t = historySent.sent[0];
+    expect(t.from).toMatchObject({ id: accFrom.id, accountNumber: accFrom.accountNumber, owner: 'Pagador' });
+    expect(t.to).toMatchObject({ id: accTo.id, accountNumber: accTo.accountNumber, owner: 'Recebedor' });
+    expect(t.fromAccountId).toBeUndefined();
+    expect(t.toAccountId).toBeUndefined();
+
+    const historyReceived = accountService.getTransferHistory(accTo.accountNumber, { id: accTo.id, role: 'user' });
+    expect(historyReceived.received).toHaveLength(1);
+    expect(historyReceived.received[0].from.owner).toBe('Pagador');
+  });
+
+  test('listAccounts deve retornar todas as contas sem password_hash', () => {
+    const before = accountService.listAccounts().length;
+    accountService.createAccount('Novo', 'senha', 100);
+    const accounts = accountService.listAccounts();
+    expect(accounts.length).toBe(before + 1);
+    accounts.forEach((a) => {
+      expect(a).toHaveProperty('id');
+      expect(a).toHaveProperty('accountNumber');
+      expect(a).toHaveProperty('owner');
+      expect(a).toHaveProperty('balance');
+      expect(a.password_hash).toBeUndefined();
+    });
   });
 });

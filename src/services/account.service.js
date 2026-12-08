@@ -2,6 +2,16 @@ const bcrypt = require('bcryptjs');
 const accountRepository = require('../repositories/account.repository');
 const transferRepository = require('../repositories/transfer.repository');
 
+function listAccounts() {
+  const accounts = accountRepository.findAll();
+  return accounts.map((a) => ({
+    id: a.id,
+    accountNumber: a.account_number,
+    owner: a.owner,
+    balance: a.balance,
+  }));
+}
+
 function createAccount(owner, password, initialBalance) {
   if (typeof initialBalance !== 'number' || initialBalance < 0) {
     throw { status: 400, message: 'O saldo inicial deve ser um número maior ou igual a zero' };
@@ -41,14 +51,30 @@ function getTransferHistory(accountNumber, requestingUser) {
     throw { status: 403, message: 'Acesso negado: você só pode consultar sua própria conta' };
   }
 
-  const transfers = transferRepository.findByAccountId(account.id);
-  return transfers.map((t) => ({
-    id: t.id,
-    fromAccountId: t.from_account_id,
-    toAccountId: t.to_account_id,
-    amount: t.amount,
-    timestamp: t.created_at,
-  }));
+  const mapTransfer = (t) => {
+    const fromAccount = accountRepository.findById(t.from_account_id);
+    const toAccount = accountRepository.findById(t.to_account_id);
+    return {
+      id: t.id,
+      from: {
+        id: fromAccount.id,
+        accountNumber: fromAccount.account_number,
+        owner: fromAccount.owner,
+      },
+      to: {
+        id: toAccount.id,
+        accountNumber: toAccount.account_number,
+        owner: toAccount.owner,
+      },
+      amount: t.amount,
+      timestamp: t.created_at,
+    };
+  };
+
+  const sent = transferRepository.findSentByAccountId(account.id).map(mapTransfer);
+  const received = transferRepository.findReceivedByAccountId(account.id).map(mapTransfer);
+
+  return { sent, received };
 }
 
-module.exports = { createAccount, getBalance, getTransferHistory };
+module.exports = { listAccounts, createAccount, getBalance, getTransferHistory };

@@ -126,12 +126,61 @@ describe('GET /accounts/:accountNumber/balance', () => {
 });
 
 describe('GET /accounts/:accountNumber/transfers', () => {
-  test('deve retornar histórico da própria conta', async () => {
+  let accountNumberA, accountNumberB, userTokenA;
+
+  beforeAll(async () => {
+    // Cria duas contas e faz uma transferência entre elas para validar o corpo
+    const resA = await request(app)
+      .post('/accounts')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ owner: 'Remetente', password: 'senha123', initialBalance: 500 });
+    accountNumberA = resA.body.accountNumber;
+
+    const resB = await request(app)
+      .post('/accounts')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ owner: 'Destinatario', password: 'senha123', initialBalance: 0 });
+    accountNumberB = resB.body.accountNumber;
+
+    const { getDb } = require('../../src/database/database');
+    const accA = getDb().prepare('SELECT * FROM accounts WHERE account_number = ?').get(accountNumberA);
+    userTokenA = jwt.sign({ id: accA.id, role: 'user' }, 'test-secret', { expiresIn: '1h' });
+
+    // Insere uma transferência diretamente no banco
+    getDb()
+      .prepare('INSERT INTO transfers (from_account_id, to_account_id, amount, created_at) VALUES (?, ?, ?, ?)')
+      .run(accA.id, getDb().prepare('SELECT id FROM accounts WHERE account_number = ?').get(accountNumberB).id, 100, new Date().toISOString());
+  });
+
+  test('deve retornar sent com from e to populados', async () => {
     const res = await request(app)
-      .get(`/accounts/${accountNumber}/transfers`)
-      .set('Authorization', `Bearer ${userToken}`);
+      .get(`/accounts/${accountNumberA}/transfers`)
+      .set('Authorization', `Bearer ${userTokenA}`);
     expect(res.status).toBe(200);
-    expect(Array.isArray(res.body)).toBe(true);
+    expect(Array.isArray(res.body.sent)).toBe(true);
+    expect(res.body.sent.length).toBeGreaterThan(0);
+
+    const transfer = res.body.sent[0];
+    expect(transfer).toHaveProperty('id');
+    expect(transfer).toHaveProperty('amount');
+    expect(transfer).toHaveProperty('timestamp');
+    expect(transfer.from).toMatchObject({ id: expect.any(Number), accountNumber: accountNumberA, owner: 'Remetente' });
+    expect(transfer.to).toMatchObject({ id: expect.any(Number), accountNumber: accountNumberB, owner: 'Destinatario' });
+    expect(transfer.fromAccountId).toBeUndefined();
+    expect(transfer.toAccountId).toBeUndefined();
+  });
+
+  test('deve retornar received com from e to populados', async () => {
+    const res = await request(app)
+      .get(`/accounts/${accountNumberB}/transfers`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(res.status).toBe(200);
+    expect(Array.isArray(res.body.received)).toBe(true);
+    expect(res.body.received.length).toBeGreaterThan(0);
+
+    const transfer = res.body.received[0];
+    expect(transfer.from).toMatchObject({ accountNumber: accountNumberA, owner: 'Remetente' });
+    expect(transfer.to).toMatchObject({ accountNumber: accountNumberB, owner: 'Destinatario' });
   });
 
   test('admin deve ver histórico de qualquer conta', async () => {
@@ -139,10 +188,39 @@ describe('GET /accounts/:accountNumber/transfers', () => {
       .get(`/accounts/${accountNumber}/transfers`)
       .set('Authorization', `Bearer ${adminToken}`);
     expect(res.status).toBe(200);
+    expect(Array.isArray(res.body.sent)).toBe(true);
+    expect(Array.isArray(res.body.received)).toBe(true);
   });
 
   test('deve retornar 401 sem token', async () => {
     const res = await request(app).get(`/accounts/${accountNumber}/transfers`);
+    expect(res.status).toBe(401);
+  });
+});
+
+describe('GET /accounts', () => {
+  test('admin deve listar todas as contas', async () => {
+    const res = await request(app)
+      .get('/accounts')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(res.status).toBe(200);
+    expect(Array.isArray(res.body)).toBe(true);
+    expect(res.body.length).toBeGreaterThan(0);
+    expect(res.body[0]).toHaveProperty('accountNumber');
+    expect(res.body[0]).toHaveProperty('owner');
+    expect(res.body[0]).toHaveProperty('balance');
+    expect(res.body[0].password_hash).toBeUndefined();
+  });
+
+  test('deve retornar 403 para usuário comum', async () => {
+    const res = await request(app)
+      .get('/accounts')
+      .set('Authorization', `Bearer ${userToken}`);
+    expect(res.status).toBe(403);
+  });
+
+  test('deve retornar 401 sem token', async () => {
+    const res = await request(app).get('/accounts');
     expect(res.status).toBe(401);
   });
 });
